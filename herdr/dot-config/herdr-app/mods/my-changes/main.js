@@ -32,17 +32,59 @@ const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.a
 const STATUS = ["status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"];
 const countLines =(text) => text ? text.split("\n").length - Number(text.endsWith("\n")) : 0;
 
+// Syntax colors for diff rows, one line at a time. A hunk starts mid-file, so a line
+// inside a multi-line comment or string is colored as code.
+const words = (list) => new Set(list.split(" "));
+const HASH = String.raw`(?<!\S)#`;
+const LANGS = {
+  js: { line: "//", block: true, words: words("const let var function return if else for while do switch case break continue new delete typeof instanceof in of class extends implements interface type enum import export from default async await yield try catch finally throw this super static public private protected readonly as satisfies keyof void") },
+  go: { line: "//", block: true, words: words("func package import return if else for range switch case default break continue go defer chan map struct interface type var const select fallthrough") },
+  rs: { line: "//", block: true, words: words("fn let mut pub use mod struct enum impl trait for while loop if else match return self Self crate super where as in ref move async await dyn const static unsafe type break continue") },
+  css: { block: true, words: words("") },
+  py: { line: HASH, words: words("def class return if elif else for while in not and or is import from as with try except finally raise lambda yield async await pass break continue global nonlocal assert del self") },
+  lua: { line: "--", words: words("local function return if then else elseif end for while do repeat until in and or not break goto") },
+  sh: { line: HASH, words: words("if then else elif fi for while until do done case esac in function return local export readonly declare set unset exit") },
+  conf: { line: HASH, words: words("") },
+};
+const EXT = { ts: "js", tsx: "js", js: "js", jsx: "js", mjs: "js", cjs: "js", json: "js", jsonc: "js", go: "go", rs: "rs", css: "css", scss: "css",
+  py: "py", lua: "lua", sh: "sh", bash: "sh", zsh: "sh", toml: "conf", yaml: "conf", yml: "conf" };
+const CONSTANTS = words("true false null undefined nil None True False NaN");
+const STRING = String.raw`"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|` + "`(?:\\\\.|[^`\\\\])*`";
+function pattern(lang) {
+  const comment = [lang.line && `${lang.line}.*`, lang.block && String.raw`/\*.*?(?:\*/|$)`].filter(Boolean).join("|");
+  return new RegExp(`(?<c>${comment})|(?<s>${STRING})|(?<n>\\b\\d[\\w.]*)|(?<w>[A-Za-z_$][\\w$]*)`, "g");
+}
+// [text, kind] pieces: c comment, s string, n number, k keyword, o constant, f function, t type; no kind is plain.
+function tokenize(text, lang) {
+  const out = []; let at = 0;
+  const add = (s, kind) => {
+    const last = out[out.length - 1];
+    if (!kind && last && !last[1]) last[0] += s; else if (s) out.push([s, kind]);
+  };
+  for (const m of text.matchAll(lang.re ??= pattern(lang))) {
+    const g = m.groups, s = m[0], end = m.index + s.length;
+    add(text.slice(at, m.index));
+    add(s, g.c !== undefined ? "c" : g.s !== undefined ? "s" : g.n !== undefined ? "n"
+      : lang.words.has(s) ? "k" : CONSTANTS.has(s) || /^[A-Z][A-Z0-9_]+$/.test(s) ? "o" : text[end] === "(" ? "f" : /^[A-Z]/.test(s) ? "t" : undefined);
+    at = end;
+  }
+  add(text.slice(at));
+  return out;
+}
+
 // Numbers each diff line once, so a frame only draws the rows on screen.
 // `at` is the line in the current file a click opens; a removed line opens where it was.
-function diffRows(lines) {
+// Lines over 500 characters (minified code) stay uncolored.
+function diffRows(lines, lang) {
+  const code = (row) => lang && row.text.length <= 500 ? { ...row, spans: tokenize(row.text, lang) } : row;
   let old = 0, next = 0;
   return lines.map((line) => {
     const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
     if (match) { old = +match[1]; next = +match[2]; return { kind: "@", at: Math.max(1, next), text: line }; }
     const kind = line[0];
-    if (kind === "-") { old++; return { kind, number: old - 1, at: Math.max(1, next), text: line.slice(1) || " " }; }
-    if (kind === "+") return { kind, number: next, at: next++, text: line.slice(1) || " " };
-    if (kind === " ") { old++; return { kind, number: next, at: next++, text: line.slice(1) || " " }; }
+    if (kind === "-") { old++; return code({ kind, number: old - 1, at: Math.max(1, next), text: line.slice(1) || " " }); }
+    if (kind === "+") return code({ kind, number: next, at: next++, text: line.slice(1) || " " });
+    if (kind === " ") { old++; return code({ kind, number: next, at: next++, text: line.slice(1) || " " }); }
     return { kind: "", text: line };
   });
 }
@@ -194,11 +236,11 @@ export default class Changes extends View {
       const all = r.stdout.replace(/\n$/, "").split("\n"), first = all.findIndex((l) => l.startsWith("@@"));
       lines = first < 0 ? [file.binary ? "Binary file changed" : "No text diff available"] : all.slice(first);
     }
-    if (key() === context && this.open === path) this.setLines(lines.slice(0, 1500).map(line => line.length > 4000 ? line.slice(0, 4000) + "… (line truncated)" : line));
+    if (key() === context && this.open === path) this.setLines(lines.slice(0, 1500).map(line => line.length > 4000 ? line.slice(0, 4000) + "… (line truncated)" : line), path);
   }
 
-  setLines(lines) {
-    this.rows = diffRows(lines);
+  setLines(lines, path) {
+    this.rows = diffRows(lines, LANGS[EXT[path?.split(".").pop().toLowerCase()]]);
     this.diffWidth = Math.max(300, ...lines.map(line => line.length * 7 + 50));
   }
 
@@ -257,11 +299,14 @@ export default class Changes extends View {
     if (at !== undefined) this.openAt(at, false);
   }
 
-  diffRow({ kind, number, text }, t) {
+  diffRow({ kind, number, text, spans }, t) {
+    const color = { c: t.dim, s: t.ansi2, n: t.ansi1, k: t.ansi5, o: t.ansi6, f: t.ansi4, t: t.ansi3 };
     if (kind === "@") return div().w_full().px(12).h(20).flex_none().truncate().bg(t.raised).text_color(t.dim).child(text);
     return h_flex().w_full().h(20).flex_none().gap(10).when(kind === "+", (e) => e.bg(t.ansi2 + "18")).when(kind === "-", (e) => e.bg(t.ansi1 + "18"))
       .child(div().w(30).flex_none().text_right().text_color(t.dim).child(number === undefined ? "" : String(number)))
-      .child(div().flex_1().min_w(0).truncate().child(text));
+      .child(spans
+        ? h_flex().flex_1().min_w(0).overflow_hidden().children(spans.map(([piece, kind]) => div().flex_none().when(Boolean(kind), (e) => e.text_color(color[kind])).child(piece)))
+        : div().flex_1().min_w(0).truncate().child(text));
   }
 
   render(cx) {
