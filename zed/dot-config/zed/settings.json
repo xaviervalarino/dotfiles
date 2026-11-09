@@ -48,4 +48,15 @@
   // Saves on buffer switch, like autowriteall, so agent edits on disk
   // rarely collide with unsaved changes in an open buffer
   "autosave": "on_focus_change",
+
+  // TypeScript 7 native server (tsgo extension) only; vtsls and
+  // typescript-language-server stay off so two servers never run side by side
+  "languages": {
+    "TypeScript": {
+      "language_servers": ["typescript-ls", "!vtsls", "!typescript-language-server", "..."]
+    },
+    "TSX": {
+      "language_servers": ["typescript-ls", "!vtsls", "!typescript-language-server", "..."]
+    }
+  },
 }
