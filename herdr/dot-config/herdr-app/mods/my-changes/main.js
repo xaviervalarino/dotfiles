@@ -11,16 +11,26 @@ function place() {
 }
 // A worktree picked in the panel holds until focus moves to a pane in another folder.
 let pin = null;
+// The worktree shown while the focused pane's own worktree has no changes; a pin wins over it.
+let auto = null;
 function location() {
   const base = place(), from = JSON.stringify(base);
   if (pin && pin.from !== from) pin = null;
-  return pin ? { cwd: pin.path, on: base.on } : base;
+  if (auto && auto.from !== from) auto = null;
+  const path = pin?.path ?? auto?.path;
+  return path ? { cwd: path, on: base.on } : base;
 }
+// Frecency of a worktree's changes: each scan that finds them different from the last adds 1,
+// and the total halves every 15 minutes. The first scan of a worktree only records it.
+const HALF_LIFE = 15 * 60 * 1000;
+const seen = new Map();
+const heat = (entry, now) => entry.score * 0.5 ** ((now - entry.at) / HALF_LIFE);
 const key = () => JSON.stringify(location());
 // Reads write nothing under .git (no index refresh or lock, no fsmonitor cookie):
 // the folder watch would see it, and every refresh would start the next one.
 const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false"];
-const countLines = (text) => text ? text.split("\n").length - Number(text.endsWith("\n")) : 0;
+const STATUS = ["status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"];
+const countLines =(text) => text ? text.split("\n").length - Number(text.endsWith("\n")) : 0;
 
 // Numbers each diff line once, so a frame only draws the rows on screen.
 // `at` is the line in the current file a click opens; a removed line opens where it was.
@@ -90,7 +100,7 @@ export default class Changes extends View {
         if (key() !== context) return;
         if (top.code !== 0) { this.root = null; this.files = []; this.setLines([]); this.open = null; this.error = "Not a git repository"; return; }
         const root = top.stdout.trim(), git = (args) => exec("git", [...READ, ...args], { cwd: root, on });
-        const status = await git(["status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"]);
+        const status = await git(STATUS);
         if (status.code !== 0) throw new Error(status.stderr);
         const head = await git(["rev-parse", "--verify", "HEAD"]);
         const stats = {};
@@ -125,8 +135,44 @@ export default class Changes extends View {
           try { await this.load(this.open, context); }
           catch { if (key() === context) this.setLines(["Cannot preview this diff (too large or unreadable)"]); }
         }
+        this.scan(cx);
       } catch (e) { if (key() === context) this.error = String(e); }
       finally { this.loading = false; cx.notify(); }
+    });
+  }
+
+  // Counts and ranks every worktree's changes, all at once and apart from the refresh of the
+  // one shown. While the focused pane's worktree is clean, the hottest dirty one is shown.
+  scan(cx) {
+    const now = Date.now(), base = place(), from = JSON.stringify(base), worktrees = this.worktrees ?? [];
+    if (this.scanning || now - (this.scanned ?? 0) < 2000 || worktrees.length < 2) return;
+    this.scanning = true; this.scanned = now;
+    cx.spawn(async (cx) => {
+      try {
+        const ranks = await Promise.all(worktrees.map(async ({ path }) => {
+          try {
+            const git = (args) => exec("git", [...READ, ...args], { cwd: path, on: base.on });
+            const status = await git(STATUS);
+            if (status.code !== 0) return { path, count: 0, heat: 0 };
+            const count = status.stdout.split("\0").filter(Boolean).length;
+            // Status alone reads the same after a second edit to a file; line counts tell them apart.
+            const lines = count ? await git(["diff", "HEAD", "--numstat", "-z", "--no-renames"]) : null;
+            const sig = status.stdout + (lines?.stdout ?? ""), id = `${base.on ?? ""}:${path}`, entry = seen.get(id);
+            if (!entry) seen.set(id, { sig, score: 0, at: now });
+            else if (entry.sig !== sig) seen.set(id, { sig, score: heat(entry, now) + 1, at: now });
+            return { path, count, heat: heat(seen.get(id), now) };
+          } catch { return { path, count: 0, heat: 0 }; }
+        }));
+        if (JSON.stringify(place()) !== from) return;
+        this.ranks = new Map(ranks.map((r) => [r.path, r]));
+        // A switch clears the commit message, so the worktree shown holds while one is being written.
+        if (auto && (this.typing || this.message.trim() || this.busy)) return;
+        const dirty = ranks.filter((r) => r.count).sort((a, b) => b.heat - a.heat || b.count - a.count);
+        const home = worktrees.filter((w) => base.cwd === w.path || base.cwd?.startsWith(w.path + "/")).sort((a, b) => b.path.length - a.path.length)[0];
+        const held = auto?.from === from ? dirty.find((r) => r.path === auto.path) : null;
+        const next = home && !this.ranks.get(home.path).count ? (held && held.heat >= dirty[0].heat ? held : dirty[0]) : null;
+        auto = next ? { from, path: next.path } : null;
+      } finally { this.scanning = false; cx.notify(); }
     });
   }
 
@@ -222,6 +268,9 @@ export default class Changes extends View {
     if (key() !== this.context) this.refresh(cx);
     const t = theme(), add = this.files.reduce((n, f) => n + f.add, 0), del = this.files.reduce((n, f) => n + f.del, 0);
     const enabled = Boolean(this.message.trim() && this.root && !this.busy && !this.loading);
+    // Worktrees with changes first, hottest on top; the rest keep git's order.
+    const rank = (w) => this.ranks?.get(w.path) ?? { count: 0, heat: 0 };
+    const ordered = [...(this.worktrees ?? [])].sort((a, b) => Boolean(rank(b).count) - Boolean(rank(a).count) || rank(b).heat - rank(a).heat || rank(b).count - rank(a).count);
     return v_flex().id("changes").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13).track_focus(this.handle)
       .on_key_down((e, cx) => {
         if (e.key === "escape" && this.typing) { this.typing = false; this.handle.focus(); cx.stop_propagation(); cx.notify(); }
@@ -230,16 +279,20 @@ export default class Changes extends View {
         .child(div().font_semibold().child("Changes"))
         .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${this.files.length} files`))
         .when((this.worktrees?.length ?? 0) > 1, (e) => e.child(h_flex().id("worktree-chip").min_w(0).px(6).py(1).gap(4).items_center().rounded(4).cursor_pointer()
-          .bg(this.picking ? t.selected : t.chrome).text_size(11).text_color(pin ? t.accent : t.muted).hover((s) => s.bg(t.hover))
+          .bg(this.picking ? t.selected : t.chrome).text_size(11).text_color(pin || auto ? t.accent : t.muted).hover((s) => s.bg(t.hover))
           .on_click((_e, cx) => { this.picking = !this.picking; cx.notify(); })
           .child(div().truncate().child(this.worktrees.find((w) => w.path === this.root)?.label ?? "worktree")).child("▾")))
         .child(div().flex_1()).child(div().text_size(11).text_color(t.ansi2).child(`+${add}`)).child(div().text_size(11).text_color(t.ansi1).child(`−${del}`)))
-      .when(Boolean(this.picking), (e) => e.child(v_flex().id("worktree-list").flex_none().max_h(220).overflow_y_scrollbar().p(6).border_b(1).border_color(t.border)
-        .child(h_flex().id("worktree-follow").h(26).px(8).items_center().rounded(7).cursor_pointer().hover((s) => s.bg(t.hover)).when(!pin, (r) => r.bg(t.selected))
+      // Same scroll shape as the file list below: a sized box, the list absolute inside it.
+      .when(Boolean(this.picking), (e) => e.child(div().flex_none().h(Math.min(220, (ordered.length + 1) * 26 + 12)).relative().border_b(1).border_color(t.border)
+        .child(v_flex().id("worktree-list").absolute().inset_0().overflow_y_scroll().p(6)
+        .child(h_flex().id("worktree-follow").h(26).flex_none().px(8).items_center().rounded(7).cursor_pointer().hover((s) => s.bg(t.hover)).when(!pin, (r) => r.bg(t.selected))
           .text_color(t.muted).on_click((_e, cx) => this.pickWorktree(null, cx)).child("Follow focused pane"))
-        .children((this.worktrees ?? []).map((w) => h_flex().id(`worktree-${w.path}`).h(26).px(8).gap(8).items_center().rounded(7).cursor_pointer()
+        .children(ordered.map((w) => h_flex().id(`worktree-${w.path}`).h(26).flex_none().px(8).gap(8).items_center().rounded(7).cursor_pointer()
           .when(w.path === this.root, (r) => r.bg(t.selected)).hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.pickWorktree(w.path, cx))
-          .child(div().flex_none().child(w.label)).child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(w.path))))))
+          .child(div().flex_none().when(!rank(w).count, (e) => e.text_color(t.dim)).child(w.label)).child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(w.path))
+          .when(rank(w).count > 0, (e) => e.child(div().flex_none().text_size(11).text_color(t.blocked).child(String(rank(w).count)))))))
+        .child(Scrollbar.vertical("worktree-list").absolute().inset_0())))
       // overflow_y_scrollbar() wraps the list, so its sizing never reaches the panel's layout.
       .child(div().flex_1().min_h(44).max_h(this.files.length * 28 + 12).relative().border_b(1).border_color(t.border)
         .child(v_flex().id("changes-list").absolute().inset_0().overflow_y_scroll().p(6).children(this.files.map((f) => {
