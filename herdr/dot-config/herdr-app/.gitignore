@@ -1,0 +1,15 @@
+# Stow links this whole folder as ~/.config/herdr-app, and Herdr writes its own
+# files here (guides, type files, shipped mods and layouts, state). Track only
+# personal config.
+/*
+!/.gitignore
+!/settings.json
+!/keys.json
+!/programs.json
+!/layouts/
+/layouts/*
+!/layouts/my-*.json
+!/mods/
+/mods/*
+!/mods/.gitignore
+!/mods/my-*/
