@@ -1,0 +1,5 @@
+# herdr-core (hc) settings. `hc --skill` documents every key.
+
+# After a reboot, crash or lost line, a kept terminal (`hc keep`, `hc run --keep`) shows its
+# lost program's last screen above the replacement shell.
+restore_screen = true

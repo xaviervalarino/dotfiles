@@ -29,6 +29,7 @@ stow -Rv --dotfiles ghostty
 stow -Rv --dotfiles rex
 # Herdr keeps sockets and session state beside config.toml; a real directory keeps them out of the repo
 mkdir -p "$XDG_CONFIG_HOME/herdr"
+mkdir -p "$XDG_CONFIG_HOME/herdr-core"
 stow -Rv --dotfiles herdr
 
 stow -Rv --dotfiles karabiner
