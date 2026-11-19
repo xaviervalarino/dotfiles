@@ -5,6 +5,19 @@
 // one second before firing the shorter binding.
 [
   {
+    // cmd-? opens the agent panel and focuses it; inside the panel it closes it
+    "context": "Workspace",
+    "bindings": {
+      "cmd-?": "agent::ToggleFocus"
+    }
+  },
+  {
+    "context": "AgentPanel",
+    "bindings": {
+      "cmd-?": "workspace::CloseActiveDock"
+    }
+  },
+  {
     "context": "VimControl && !menu",
     "bindings": {
       // rc/telescope.lua
@@ -25,6 +38,7 @@
       "space d s": "outline::Toggle",
       "space shift-d": "editor::GoToTypeDefinition",
       "space t h": "editor::ToggleInlayHints",
+      "space t r": "editor::ToggleRelativeLineNumbers",
 
       // plugin/keymaps.lua
       "space e": "editor::Hover",
@@ -42,6 +56,8 @@
       "space a a": "agent::ToggleFocus",
       "space a d": "agent::OpenAgentDiff",
 
+      "space m p": "markdown::OpenPreviewToTheSide",
+
       // plugin/vscode.lua
       "space a f": "editor::Format"
     }
@@ -52,7 +68,11 @@
       "g r": "editor::FindAllReferences",
       "-": "pane::RevealInProjectPanel",
 
-      // plugin/keymaps.lua
+      // plugin/keymaps.lua: j and k move by display line across soft wraps.
+      // A count also moves by display lines, so 5j can stop short of the
+      // relative line number five rows down.
+      "j": ["vim::Down", { "display_lines": true }],
+      "k": ["vim::Up", { "display_lines": true }],
       "ctrl-h": "workspace::ActivatePaneLeft",
       "ctrl-j": "workspace::ActivatePaneDown",
       "ctrl-k": "workspace::ActivatePaneUp",
@@ -84,6 +104,10 @@
       // mini.surround: sa{char} around the selection
       "s": null,
       "s a": "vim::PushAddSurrounds",
+
+      // plugin/keymaps.lua
+      "j": ["vim::Down", { "display_lines": true }],
+      "k": ["vim::Up", { "display_lines": true }],
 
       // plugin/vscode.lua
       "space w": "editor::SelectLargerSyntaxNode",

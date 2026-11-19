@@ -3,8 +3,17 @@
 // Defaults: `zed: open default settings` in the command palette.
 // Docs: https://zed.dev/docs/configuring-zed
 {
+  "gutter": {
+    "line_numbers": true
+  },
+  "vim": {
+    "toggle_relative_line_numbers": false
+  },
+  "project_panel": {
+    "dock": "left"
+  },
   "icon_theme": {
-    "mode": "light",
+    "mode": "system",
     "light": "Zed (Default)",
     "dark": "Zed (Default)"
   },
@@ -24,6 +33,9 @@
       "type": "registry"
     },
     "claude-acp": {
+      "default_config_options": {
+        "model": "opus"
+      },
       "type": "registry"
     }
   },
@@ -39,7 +51,8 @@
   "vim_mode": true,
   "relative_line_numbers": "enabled",
   "vertical_scroll_margin": 10,
-  "soft_wrap": "none",
+  // Wraps at the editor width; nvim keeps nowrap outside markdown
+  "soft_wrap": "editor_width",
   // Pending-key popup for <space> and g prefixes, as mini.clue shows in nvim
   "which_key": {
     "enabled": true
