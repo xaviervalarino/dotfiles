@@ -2,7 +2,6 @@ rex.bind("ctrl+cmd+[", "client.tab.move", { direction = "backward" })
 rex.bind("ctrl+cmd+]", "client.tab.move", { direction = "forward" })
 rex.bind("cmd+r", "client.config.reload")
 rex.bind("shift+cmd+r", "client.tab.rename")
-rex.bind("ctrl+cmd+r", "client.tab.rename")
 
 -- Scratch shell in a floating layer
 rex.bind("ctrl+cmd+enter", "pane.new_floating")
@@ -38,3 +37,6 @@ rex.action{
 }
 -- ctrl+cmd+d is macOS Look Up and never reaches Rex
 rex.bind("ctrl+cmd+g", "review_diff")
+
+-- Show or hide the tab sidebar (cmd+/ also works)
+rex.bind("cmd+s", "client.sidebar.toggle")
