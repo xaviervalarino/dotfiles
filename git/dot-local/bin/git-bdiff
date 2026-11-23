@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Diff a branch (default: HEAD) against its nearest local parent branch.
+# Usage: git bdiff [branch] [git-diff-options...]
+
+branch="HEAD"
+if [[ $# -gt 0 ]] && git rev-parse --verify --quiet "refs/heads/$1" >/dev/null; then
+  branch="$1"
+  shift
+fi
+
+head_sha=$(git rev-parse "$branch")
+current=$(git rev-parse --abbrev-ref "$branch")
+
+base=$(
+  git for-each-ref --format='%(refname:short)' refs/heads/ \
+    | grep -vx "$current" \
+    | while read -r other; do
+        mb=$(git merge-base "$branch" "$other" 2>/dev/null) || continue
+        [[ "$mb" == "$head_sha" ]] && continue
+        dist=$(git rev-list --count "$mb..$branch")
+        printf '%09d %s\n' "$dist" "$mb"
+      done \
+    | sort \
+    | head -n 1 \
+    | awk '{print $2}'
+)
+
+if [[ -z "$base" ]]; then
+  echo "git-bdiff: no parent branch found for $branch" >&2
+  exit 1
+fi
+
+exec git diff "$@" "$base..$branch"

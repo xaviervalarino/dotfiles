@@ -11,6 +11,7 @@ export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 
 mkdir -p "$XDG_CONFIG_HOME"
+mkdir -p "$HOME/.local/bin"
 mkdir -p "$XDG_DATA_HOME/zsh"
 mkdir -p "$XDG_STATE_HOME/zsh"
 mkdir -p "$XDG_CACHE_HOME"

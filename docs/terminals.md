@@ -33,7 +33,7 @@ Per-pane overrides are stored in files keyed on `THEME_PANE_ID`. zshrc sets it t
 - `ghostty/`: delete the folder.
 - `Brewfile`: delete `cask "ghostty"`.
 - `setup/configs.sh`: delete `stow -Rv --dotfiles ghostty`.
-- `scripts/scripts/term-colors`: delete it.
+- `scripts/dot-local/bin/term-colors`: delete it.
 - `zsh/dot-config/zsh/functions/theme`:
   - Delete the block under "Ghostty has no user vars".
   - Drop "Ghostty" from the header comment.
