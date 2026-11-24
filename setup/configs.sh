@@ -58,6 +58,8 @@ stow -Rv --dotfiles nvim
 mkdir -p "$XDG_CONFIG_HOME/zed"
 stow -Rv --dotfiles zed
 
+"$SCRIPT_DIR/../custom-app-icons/bootstrap.sh"
+
 # VSCode configuration (settings & keybindings)
 VSCODE_USER_DIR="$HOME/Library/Application Support/Code/User"
 if [ -d "$VSCODE_USER_DIR" ]; then

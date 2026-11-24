@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>local.dotfiles.custom-app-icons</string>
+	<!-- Opening the app, not running fileicon here, keeps App Management access scoped to CustomAppIcons.app -->
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/bin/open</string>
+		<string>-g</string>
+		<string>/Users/xavier/Applications/CustomAppIcons.app</string>
+	</array>
+	<!-- Add both paths for each app in icons/. Info.plist changes on every update, including in-place updaters. -->
+	<key>WatchPaths</key>
+	<array>
+		<string>/Applications/Zed.app</string>
+		<string>/Applications/Zed.app/Contents/Info.plist</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+</dict>
+</plist>
