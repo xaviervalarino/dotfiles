@@ -13,3 +13,6 @@ path+=(/usr/local/sbin)
 
 # prepend to override system binaries
 path=("$HOME/.local/bin" $path)
+
+# mise shims for non-interactive shells (agent bash tools, hc terminals); `mise activate` in .zshrc takes over at the prompt
+command -v mise > /dev/null && eval "$(mise activate zsh --shims)"
