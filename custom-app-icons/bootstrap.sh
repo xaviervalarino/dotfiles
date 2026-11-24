@@ -21,7 +21,7 @@ fi
 
 # A real ~/Library/LaunchAgents keeps stow from replacing the folder with a symlink
 mkdir -p "$HOME/Library/LaunchAgents"
-stow -Rv -d "$DIR/.." -t "$HOME" --ignore='bootstrap\.sh' --ignore='CustomAppIcons\.applescript' --ignore='icons' custom-app-icons
+stow -Rv -d "$DIR/.." -t "$HOME" --ignore='^bootstrap\.sh' --ignore='^CustomAppIcons\.applescript' --ignore='^icons' custom-app-icons
 
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/$LABEL.plist"

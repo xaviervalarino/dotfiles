@@ -40,7 +40,7 @@ Secondary symbol font used in WezTerm / Neovim is installed via Homebrew (`font-
 To symlink `user.js` and `chrome/userChrome.css` into your active Zen profile:
 
 ```sh
-./zen/link.sh
+./zen/bootstrap.sh
 ```
 
 ### Browser Extensions

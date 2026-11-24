@@ -4,16 +4,17 @@ set -euo pipefail
 # Find active Zen profile on macOS
 ZEN_DIR="$HOME/Library/Application Support/zen/Profiles"
 
+# Zen creates its profile on first launch, so a fresh machine skips this until Zen has run once
 if [ ! -d "$ZEN_DIR" ]; then
-  echo "Error: Zen directory not found at $ZEN_DIR"
-  exit 1
+  echo "zen: skipped, $ZEN_DIR does not exist until Zen runs once"
+  exit 0
 fi
 
 PROFILE_DIR=$(find "$ZEN_DIR" -maxdepth 1 -name "*.Default*" | head -n 1)
 
 if [ -z "$PROFILE_DIR" ] || [ ! -d "$PROFILE_DIR" ]; then
-  echo "Error: No default Zen profile found in $ZEN_DIR"
-  exit 1
+  echo "zen: skipped, no default profile in $ZEN_DIR until Zen runs once"
+  exit 0
 fi
 
 DOTFILES_ZEN="$HOME/dotfiles/zen"

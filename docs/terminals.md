@@ -15,7 +15,7 @@ Per-pane overrides are stored in files keyed on `THEME_PANE_ID`. zshrc sets it t
 
 - `wezterm/`: delete the folder.
 - `Brewfile`: delete `cask "wezterm"`.
-- `setup/configs.sh`: delete `stow -Rv --dotfiles wezterm`.
+- `setup/configs.sh`: delete `wezterm` from `PACKAGES`.
 - `zsh/dot-config/zsh/functions/theme`:
   - Delete the block under "Emit OSC 1337 only in local WezTerm sessions".
   - Change `pane_id` to plain `$THEME_PANE_ID`.
@@ -32,7 +32,7 @@ Per-pane overrides are stored in files keyed on `THEME_PANE_ID`. zshrc sets it t
 
 - `ghostty/`: delete the folder.
 - `Brewfile`: delete `cask "ghostty"`.
-- `setup/configs.sh`: delete `stow -Rv --dotfiles ghostty`.
+- `setup/configs.sh`: delete `ghostty` from `PACKAGES`.
 - `scripts/dot-local/bin/term-colors`: delete it.
 - `zsh/dot-config/zsh/functions/theme`:
   - Delete the block under "Ghostty has no user vars".

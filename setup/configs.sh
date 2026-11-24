@@ -16,7 +16,7 @@ mkdir -p "$XDG_DATA_HOME/zsh"
 mkdir -p "$XDG_STATE_HOME/zsh"
 mkdir -p "$XDG_CACHE_HOME"
 
-stow -Rv --dotfiles zsh
+stow -Rv zsh
 # export ENV
 source "$HOME/.zshenv" 2>/dev/null || true
 source "$HOME/.zprofile" 2>/dev/null || true
@@ -25,55 +25,23 @@ source "$HOME/.zprofile" 2>/dev/null || true
 # fuzzy finder
 yes | "$HOMEBREW_PREFIX/opt/fzf/install"
 
-stow -Rv --dotfiles wezterm
-stow -Rv --dotfiles ghostty
-stow -Rv --dotfiles rex
-# Herdr keeps sockets and session state beside config.toml; a real directory keeps them out of the repo
-mkdir -p "$XDG_CONFIG_HOME/herdr"
-mkdir -p "$XDG_CONFIG_HOME/herdr-core"
-stow -Rv --dotfiles herdr
+# A package with an executable bootstrap.sh runs it, and the script stows the package itself.
+# mise comes first: it installs go, which agents/bootstrap.sh needs to build the agent hooks.
+PACKAGES=(
+  mise wezterm ghostty rex herdr karabiner hammerspoon bat docker git glow js
+  scripts stylua tealdeer nvim zed vscode custom-app-icons zen agents
+)
 
-stow -Rv --dotfiles karabiner
-launchctl kickstart -k "gui/$(id -u)/org.pqrs.karabiner.karabiner_console_user_server"
-goku 2>/dev/null || true
-
-stow -Rv --dotfiles hammerspoon
-
-stow -Rv --dotfiles bat
-bat cache --build
-
-stow -Rv --dotfiles docker
-stow -Rv --dotfiles git
-stow -Rv --dotfiles glow
-stow -Rv --dotfiles js
-stow -Rv --dotfiles mise
-mise install 2>/dev/null || true
-stow -Rv --dotfiles scripts
-stow -Rv --dotfiles tealdeer
-tldr --update 2>/dev/null || true
-
-stow -Rv --dotfiles nvim
-
-# Zed keeps its prompt library and user themes beside settings.json; a real directory keeps them out of the repo
-mkdir -p "$XDG_CONFIG_HOME/zed"
-stow -Rv --dotfiles zed
-
-"$SCRIPT_DIR/../custom-app-icons/bootstrap.sh"
-
-# VSCode configuration (settings & keybindings)
-VSCODE_USER_DIR="$HOME/Library/Application Support/Code/User"
-if [ -d "$VSCODE_USER_DIR" ]; then
-  ln -sf "$SCRIPT_DIR/../vscode/settings.json" "$VSCODE_USER_DIR/settings.json"
-  ln -sf "$SCRIPT_DIR/../vscode/keybindings.json" "$VSCODE_USER_DIR/keybindings.json"
-  if command -v code &>/dev/null && [ -f "$SCRIPT_DIR/../vscode/extensions.txt" ]; then
-    xargs -n 1 code --install-extension < "$SCRIPT_DIR/../vscode/extensions.txt" 2>/dev/null || true
+failed=()
+for pkg in "${PACKAGES[@]}"; do
+  if [ -x "$pkg/bootstrap.sh" ]; then
+    "./$pkg/bootstrap.sh" || failed+=("$pkg")
+  else
+    stow -Rv "$pkg" || failed+=("$pkg")
   fi
-fi
+done
 
-# Bootstrap private agent configurations if submodule is present
-if [ -x "$SCRIPT_DIR/../agents/bootstrap.sh" ]; then
-  "$SCRIPT_DIR/../agents/bootstrap.sh"
-elif [ -d "$SCRIPT_DIR/../agents" ]; then
-  stow -Rv --dotfiles -d "$SCRIPT_DIR/../agents" -t "$HOME" gemini 2>/dev/null || true
-  stow -Rv --dotfiles -d "$SCRIPT_DIR/../agents" -t "$HOME" claude 2>/dev/null || true
+if [ ${#failed[@]} -gt 0 ]; then
+  echo "Setup failed for: ${failed[*]}" >&2
+  exit 1
 fi
