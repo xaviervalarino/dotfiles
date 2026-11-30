@@ -119,3 +119,7 @@ _theme_precmd() {
 }
 autoload -Uz add-zsh-hook
 add-zsh-hook precmd _theme_precmd
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:$HOME/.lmstudio/bin"
+# End of LM Studio CLI section
