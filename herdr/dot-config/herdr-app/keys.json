@@ -43,7 +43,7 @@
     "cmd-shift-n": "space.rename",
     "cmd-/": "app.help",
     "cmd-shift-/": "app.help",
-    "cmd-b": "layout.toggle:sidebar",
+    "cmd-s": "layout.toggle:sidebar",
     "cmd-e": "my-tabs.files",
     "cmd-shift-e": "my-files.search",
     "cmd-g": "my-tabs.changes",
