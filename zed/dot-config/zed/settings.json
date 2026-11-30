@@ -3,6 +3,7 @@
 // Defaults: `zed: open default settings` in the command palette.
 // Docs: https://zed.dev/docs/configuring-zed
 {
+  "diff_view_style": "unified",
   "gutter": {
     "line_numbers": true
   },
@@ -43,8 +44,8 @@
   "buffer_font_size": 15,
   "theme": {
     "mode": "dark",
-    "light": "One Light",
-    "dark": "Catppuccin Macchiato",
+    "light": "GitHub Light",
+    "dark": "Catppuccin Mocha",
   },
 
   // Vim, matched to nvim/dot-config/nvim/init.lua
