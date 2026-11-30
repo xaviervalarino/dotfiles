@@ -8,6 +8,7 @@ font-size = 14.5
 adjust-cell-height = 25%
 cursor-color = cell-foreground
 cursor-text = cell-background
+cursor-style = block
 
 # Window --
 
