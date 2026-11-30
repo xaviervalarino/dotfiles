@@ -53,7 +53,7 @@ if not vim.g.vscode then
         { src = "https://github.com/nvim-telescope/telescope-ui-select.nvim" },
         { src = "https://github.com/nvim-mini/mini.icons" },
         { src = "https://github.com/rafamadriz/friendly-snippets" },
-        { src = "https://github.com/saghen/blink.cmp", version = "v1.*" },
+        { src = "https://github.com/saghen/blink.cmp", version = vim.version.range("^1") },
         { src = "https://github.com/nvim-mini/mini.diff" },
         { src = "https://github.com/f-person/git-blame.nvim" },
         { src = "https://github.com/nvim-mini/mini-git" },

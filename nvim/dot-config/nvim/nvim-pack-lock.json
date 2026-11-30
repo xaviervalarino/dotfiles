@@ -7,7 +7,7 @@
     "blink.cmp": {
       "rev": "78336bc89ee5365633bcf754d93df01678b5c08f",
       "src": "https://github.com/saghen/blink.cmp",
-      "version": "'v1.*'"
+      "version": "1.0.0 - 2.0.0"
     },
     "brygga.nvim": {
       "rev": "7392fd4fe113d0c86a85d93b487f6df7e714e491",
