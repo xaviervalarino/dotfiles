@@ -29,3 +29,12 @@ ln -sfn "$DOTFILES_ZEN/chrome" "$PROFILE_DIR/chrome"
 ln -sf "$DOTFILES_ZEN/user.js" "$PROFILE_DIR/user.js"
 
 echo "Successfully linked dotfiles/zen -> $PROFILE_DIR"
+
+# Zen reads enterprise policies from its macOS user defaults, which survive app
+# updates and need no write access to Zen.app. Restart Zen to apply.
+ZEN_DOMAIN="app.zen-browser.zen"
+defaults write "$ZEN_DOMAIN" EnterprisePoliciesEnabled -bool true
+defaults write "$ZEN_DOMAIN" SearchEngines \
+  "$(plutil -extract policies.SearchEngines xml1 -o - "$DOTFILES_ZEN/policies.json")"
+
+echo "Applied dotfiles/zen/policies.json to $ZEN_DOMAIN defaults"

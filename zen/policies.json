@@ -1,0 +1,22 @@
+{
+  "policies": {
+    "SearchEngines": {
+      "Add": [
+        {
+          "Name": "Google Maps",
+          "URLTemplate": "https://www.google.com/maps/search/{searchTerms}",
+          "Method": "GET",
+          "IconURL": "https://www.google.com/images/branding/product/ico/maps15_bnuw3a_32dp.ico",
+          "Alias": "gmaps"
+        },
+        {
+          "Name": "GitHub",
+          "URLTemplate": "https://github.com/search?q={searchTerms}",
+          "Method": "GET",
+          "IconURL": "https://github.com/favicon.ico",
+          "Alias": "gh"
+        }
+      ]
+    }
+  }
+}
