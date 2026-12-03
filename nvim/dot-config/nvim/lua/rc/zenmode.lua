@@ -3,5 +3,8 @@ require("zen-mode").setup({
         backdrop = 1,
         width = 85,
     },
-    plugins = {},
+    plugins = {
+        twilight = { enabled = false },
+        gitsigns = { enabled = true },
+    },
 })

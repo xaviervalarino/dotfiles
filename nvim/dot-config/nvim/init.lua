@@ -20,7 +20,7 @@ vim.o.relativenumber = true
 vim.o.number = true
 vim.o.cursorline = true
 vim.o.wrap = false
-vim.o.scrolloff = 10
+vim.o.scrolloff = 2
 vim.o.signcolumn = "yes:1"
 vim.wo.signcolumn = "yes:1"
 
