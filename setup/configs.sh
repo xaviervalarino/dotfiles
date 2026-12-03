@@ -29,7 +29,7 @@ yes | "$HOMEBREW_PREFIX/opt/fzf/install"
 # mise comes first: it installs go, which agents/bootstrap.sh needs to build the agent hooks.
 PACKAGES=(
   mise wezterm ghostty rex herdr karabiner hammerspoon bat docker git glow js
-  scripts stylua tealdeer nvim zed vscode custom-app-icons zen agents
+  scripts stylua tealdeer nvim zed vscode handy custom-app-icons zen agents
 )
 
 failed=()

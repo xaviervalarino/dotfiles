@@ -1,0 +1,43 @@
+#!/usr/bin/perl
+# Handy transcription hook: turns spoken commands into symbols.
+# Reads the transcript on stdin and prints the text to paste.
+# If this exits non-zero, Handy pastes the original transcript.
+use strict;
+use warnings;
+
+my $skills   = ($ENV{HOME} // (getpwuid $<)[7]) . '/.claude/skills';
+my @builtins = qw(clear compact resume model context code-review loop);
+
+local $/;
+my $t = <STDIN> // '';
+
+# A phrase after one of these words is being talked about, not dictated.
+my $guard = qr/\b(?:a|an|the|another|each|every|any|no|your|my|closing|opening|trailing|missing)\s+/i;
+
+sub unless_guarded {
+    my ($pattern, $replace) = @_;
+    $t =~ s/($guard)?$pattern/defined $1 ? $& : $replace->()/gie;
+}
+
+# "Slash code review" at the very start becomes /code-review
+my %names = map { $_ => 1 } @builtins, map { m{([^/]+)/SKILL\.md$} ? $1 : () } glob("$skills/*/SKILL.md");
+my $alt = join '|', map { s/-/[ -]/gr } sort { length $b <=> length $a } keys %names;
+$t =~ s{^\s*slash\s+($alt)\b[.,]?}{'/' . lc($1) =~ s/ /-/gr}ie;
+
+# quote ... unquote pairs, nearest opener
+$t =~ s/(?<!open )(?<!close )(?<!end )\bquote\b[.,]?\s+((?:(?!\bquote\b).)*?)[.,]?\s*\b(?:unquote|end quote)\b/"$1"/gis;
+unless_guarded(qr/\bopen quotes?\b[.,]?\s*/i, sub { '"' });
+unless_guarded(qr/[.,]?\s*\b(?:close quotes?|end quote)\b/i, sub { '"' });
+
+my $paren = qr/paren(?:thes[ie]s|s)?/i;
+$t =~ s/,\s+open $paren\b[.,]?\s*((?:(?!\bclose $paren\b).)*?)[.,]?\s*\bclose $paren\b,?/ ($1)/gis;
+unless_guarded(qr/\bopen $paren\b[.,]?\s*/i, sub { '(' });
+unless_guarded(qr/[.,]?\s*\bclose $paren\b/i, sub { ')' });
+
+unless_guarded(qr/[ \t]*,?[ \t]*\bnew paragraph\b[.,!?;:]*[ \t]*/i, sub { "\n\n" });
+unless_guarded(qr/[ \t]*,?[ \t]*\bnew ?line\b(?!\s+of\b)[.,!?;:]*[ \t]*/i, sub { "\n" });
+unless_guarded(qr/[.,]*\s*\bquestion mark\b[.,?]*/i, sub { '?' });
+unless_guarded(qr/\bat sign\s+(?=\w)/i, sub { '@' });
+
+# Handy drops one trailing newline, so add one to keep any that were spoken.
+print $t, "\n";
