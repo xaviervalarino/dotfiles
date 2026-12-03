@@ -1,0 +1,51 @@
+#compdef agent-vm
+
+# Names of existing agent-vm VMs, without the agent-vm- prefix.
+_agent_vm_names() {
+  local -a names
+  names=( ${${(f)"$(smolvm machine ls -q 2>/dev/null)"}:#^agent-vm-*} )
+  names=( ${names#agent-vm-} )
+  _describe -t names 'agent-vm VM' names
+}
+
+_agent-vm() {
+  local curcontext="$curcontext" state line ret=1
+  typeset -A opt_args
+
+  _arguments -C \
+    '1:command:->cmd' \
+    '*::args:->args' && ret=0
+
+  case "$state" in
+    cmd)
+      local -a cmds=(
+        'claude:Run Claude Code in a VM'
+        'pi:Run pi in a VM (not supported yet)'
+        'agy:Run agy in a VM (not supported yet)'
+        '--ls:List agent-vm VMs'
+        '--rm:Delete a VM (its branch stays)'
+      )
+      _describe -t commands 'agent-vm command' cmds && ret=0
+      ;;
+    args)
+      case "$words[1]" in
+        --rm)
+          _agent_vm_names && ret=0
+          ;;
+        claude)
+          _arguments \
+            '--name[VM and branch name; reuse to resume]:name:_agent_vm_names' \
+            '*--ro[Mount a directory read-only (creation only)]:directory:_directories' \
+            '*--allow-host[Allow egress to a host (creation only)]:host:_hosts' \
+            '--mem[Guest memory in MiB (creation only)]:MiB:' \
+            '--model[Claude model]:model:(opus sonnet haiku fable)' \
+            '--[Pass the rest to claude]' && ret=0
+          ;;
+      esac
+      ;;
+  esac
+
+  return ret
+}
+
+_agent-vm "$@"
