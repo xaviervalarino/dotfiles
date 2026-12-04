@@ -40,3 +40,5 @@ rex.bind("ctrl+cmd+g", "review_diff")
 
 -- Show or hide the tab sidebar (cmd+/ also works)
 rex.bind("cmd+s", "client.sidebar.toggle")
+
+rex.set("resume.trust.pi_plain", { command = { "pi", "--session", rex.match.uuid } })
