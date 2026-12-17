@@ -69,6 +69,7 @@ if not vim.g.vscode then
         { src = "https://github.com/folke/twilight.nvim" },
         { src = "https://github.com/folke/zen-mode.nvim" },
         { src = "https://github.com/sindrets/diffview.nvim" },
+        { src = "https://github.com/CoreyKaylor/diffbandit.nvim" },
         { src = "https://github.com/stevearc/aerial.nvim" },
         { src = "https://github.com/saecki/live-rename.nvim" },
         { src = "https://github.com/nvim-treesitter/nvim-treesitter-context" },
@@ -144,6 +145,7 @@ if not vim.g.vscode then
     require("rc.format-ts-errors")
     require("rc.zenmode")
     require("rc.diffview")
+    require("rc.diffbandit")
     require("rc.aerial")
     require("rc.rename")
     require("rc.treesitter-context")

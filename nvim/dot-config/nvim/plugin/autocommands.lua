@@ -99,8 +99,10 @@ autocmd("InsertLeave", {
         local is_unmodified = not vim.bo[buf].modified
         local non_normal_buffer = vim.bo[buf].buftype ~= ""
         local is_oil_or_term = vim.startswith(name, "oil:") or vim.startswith(name, "term:")
+        -- Writing a DiffBandit merge result replaces the conflicted file
+        local is_merge_result = buf == (require("diffbandit").get_session() or {}).result_buf
 
-        if unnamed_buffer or is_unmodified or non_normal_buffer or is_oil_or_term then
+        if unnamed_buffer or is_unmodified or non_normal_buffer or is_oil_or_term or is_merge_result then
             return
         end
 
