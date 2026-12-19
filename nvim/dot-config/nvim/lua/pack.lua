@@ -75,7 +75,7 @@ if not vim.g.vscode then
         { src = "https://github.com/nvim-treesitter/nvim-treesitter-context" },
         { src = "https://github.com/dmmulroy/tsc.nvim" },
         { src = "https://github.com/nvim-mini/mini.sessions" },
-        { src = "https://github.com/MeanderingProgrammer/render-markdown.nvim" },
+        { src = "https://github.com/noisesfromspace/touchup.nvim" },
         { src = "https://github.com/ThorstenRhau/brygga.nvim", version = vim.version.range("*") },
     }
     for _, s in ipairs(nvim_specs) do
@@ -151,4 +151,5 @@ if not vim.g.vscode then
     require("rc.treesitter-context")
     require("tsc").setup()
     require("rc.sessions")
+    require("touchup").setup()
 end
