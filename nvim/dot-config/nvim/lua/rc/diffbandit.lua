@@ -35,5 +35,51 @@ vim.api.nvim_create_autocmd("OptionSet", {
     end,
 })
 
+local actions = require("telescope.actions")
+local action_state = require("telescope.actions.state")
+
+--- Open the selected commit, or one diff from the oldest to the newest marked commit
+local function open_commits(prompt_bufnr)
+    local commits = action_state.get_current_picker(prompt_bufnr):get_multi_selection()
+    if #commits == 0 then
+        commits = { action_state.get_selected_entry() }
+    end
+    actions.close(prompt_bufnr)
+
+    -- The picker lists the newest commit first
+    table.sort(commits, function(a, b)
+        return a.index < b.index
+    end)
+    local newest, oldest = commits[1], commits[#commits]
+    if not newest then
+        return
+    end
+
+    local _, err
+    if newest == oldest then
+        _, err = diffbandit.git_commit(newest.value)
+    else
+        _, err = diffbandit.git_compare(oldest.value .. "^", newest.value, { direct = true })
+    end
+    if err then
+        vim.notify(err, vim.log.levels.ERROR)
+    end
+end
+
+local function pick_commits()
+    require("telescope.builtin").git_commits({
+        prompt_title = "Commits (<Tab> marks a range)",
+        attach_mappings = function(_, map)
+            -- Telescope checks out the commit on <CR> and resets the branch on these keys
+            actions.select_default:replace(open_commits)
+            for _, key in ipairs({ "<C-r>m", "<C-r>s", "<C-r>h" }) do
+                map({ "i", "n" }, key, actions.nop)
+            end
+            return true
+        end,
+    })
+end
+
 vim.keymap.set("n", "<leader>gd", "<cmd>DiffBandit git<cr>", { desc = "[g]it [d]iff" })
 vim.keymap.set("n", "<leader>gc", "<cmd>DiffBandit commit<cr>", { desc = "[g]it [c]ommit panel" })
+vim.keymap.set("n", "<leader>gl", pick_commits, { desc = "[g]it [l]og" })
