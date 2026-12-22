@@ -1,3 +1,4 @@
+brew "aduverger/tap/lumiere"
 brew "bat"
 brew "bitwarden-cli"
 brew "blueutil"
