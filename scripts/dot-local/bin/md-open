@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+
+# Open Markdown files in glow
+# Usage: md-open FILE...
+# When Rex is the frontmost app, open each file in a Rex split (the view_markdown action in
+# Rex's init.lua). Otherwise, or when Rex fails, open it in a new Ghostty window.
+# MarkdownGlow.app runs this as the macOS default app for Markdown, with a minimal PATH.
+
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+rex_cli="$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+command -v rex &>/dev/null && rex_cli="$(command -v rex)"
+
+# The Rex Mac app's client ID: view_markdown splits the pane focused in that app
+rex_app=""
+if [[ "$(lsappinfo info -only bundleid "$(lsappinfo front)")" == *'"com.superlogical.rex"'* ]]; then
+  rex_app="$("$rex_cli" client ls --json 2>/dev/null |
+    jq -r 'first(.clients[] | select(.info.kind == "app" and .info.platform == "macos") | .client_id) // ""')"
+fi
+
+for file in "$@"; do
+  if [[ -n "$rex_app" ]] && "$rex_cli" -C "$rex_app" do view_markdown path="$file" &>/dev/null; then
+    continue
+  fi
+  # Ghostty starts the command with the launchd PATH, so pass glow's full path
+  open -na Ghostty --args -e "$(command -v glow)" -p "$file"
+done

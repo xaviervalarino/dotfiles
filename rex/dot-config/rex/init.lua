@@ -38,6 +38,30 @@ rex.action{
 -- ctrl+cmd+d is macOS Look Up and never reaches Rex
 rex.bind("ctrl+cmd+g", "review_diff")
 
+-- Markdown in glow, in a split beside the focused pane. md-open runs it for Markdown files
+-- that macOS opens, such as a cmd-clicked link: rex -C <app client> do view_markdown path=FILE
+rex.action{
+  name     = "view_markdown",
+  title    = "View Markdown",
+  keywords = "markdown md glow preview",
+  run      = function(ctx, args)
+    if not args.path then error("view_markdown needs path=FILE", 0) end
+    local _, err = rex.session.new_split{
+      anchor_id = ctx.block_id,
+      direction = "horizontal",
+      side      = "after",
+      focus     = true,
+      layout    = rex.layout.block{
+        flavor  = "com.superlogical.terminal.shell",
+        options = {
+          command = { "zsh", "-c", [[glow -p -s "$(theme-mode)" "$1"]], "zsh", args.path },
+        },
+      },
+    }
+    if err ~= nil then error(err, 0) end
+  end,
+}
+
 -- Show or hide the tab sidebar (cmd+/ also works)
 rex.bind("cmd+s", "client.sidebar.toggle")
 
