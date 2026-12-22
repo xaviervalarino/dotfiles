@@ -3,6 +3,10 @@
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 cd "$SCRIPT_DIR" && cd .. || exit 1
 
+# Check staged Lua formatting before each commit in this repo
+git config hook.stylua.event pre-commit
+git config hook.stylua.command setup/check-staged-lua.sh
+
 # Scaffold XDG directory structure before stowing
 # (ensures ~/.config is a real directory, not a symlink to a single stowed folder)
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
