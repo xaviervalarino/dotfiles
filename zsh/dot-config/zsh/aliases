@@ -37,18 +37,14 @@ ps_time() {
 # Toggle or set macOS appearance and sync terminal session immediately
 appearance() {
   command appearance "$@"
-  if [[ -z "$COLOR_MODE" ]]; then
-    theme auto
-  else
-    local sys_mode="light"
-    defaults read -g AppleInterfaceStyle &>/dev/null && sys_mode="dark"
-    theme "$sys_mode"
-  fi
+  # Clear any saved mode so every tool follows the new macOS appearance
+  theme auto
 }
 
 claude() {
   # Rex draws ANSI palette colors from its own theme; pick the ANSI theme for this launch only.
   if [[ "$TERM_PROGRAM" == "rex" ]]; then
+    (( $+commands[claude-theme] )) && claude-theme
     command claude --settings '{"theme":"custom:rex-ansi"}' "$@"
     return
   fi

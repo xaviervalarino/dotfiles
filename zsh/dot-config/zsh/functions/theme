@@ -26,10 +26,16 @@ mkdir -p "$theme_dir"
 case "$action" in
   dark|light)
     export COLOR_MODE="$action"
-    printf "%s" "$action" > "$mode_file"
-    [[ -n "$pane_file" ]] && printf "%s" "$action" > "$pane_file"
+    # Rex has one mode for every pane: set Rex's own color scheme and leave macOS alone
+    if [[ "$TERM_PROGRAM" == "rex" ]]; then
+      rex do client.setting.interface.appearance.scheme value="$action" >/dev/null
+    else
+      printf "%s" "$action" > "$mode_file"
+      [[ -n "$pane_file" ]] && printf "%s" "$action" > "$pane_file"
+    fi
     ;;
   auto|system|reset)
+    [[ "$TERM_PROGRAM" == "rex" ]] && rex do client.setting.interface.appearance.scheme value=auto >/dev/null
     rm -f "$mode_file"
     [[ -n "$pane_file" ]] && rm -f "$pane_file"
     local sys_mode="light"
@@ -38,9 +44,12 @@ case "$action" in
     action="auto"
     ;;
   sync|"")
-    # Resolve 3-tier precedence:
+    # Rex: its color scheme setting, then macOS. Inherited COLOR_MODE and state files go stale there.
+    if [[ "$TERM_PROGRAM" == "rex" ]]; then
+      COLOR_MODE="$(theme-mode)"
+    # Elsewhere, resolve 4-tier precedence:
     # Tier 1: Per-pane override (e.g. from Neovim)
-    if [[ -n "$pane_file" && -f "$pane_file" ]]; then
+    elif [[ -n "$pane_file" && -f "$pane_file" ]]; then
       read -r COLOR_MODE < "$pane_file"
     # Tier 2: Injected from parent / WezTerm spawn
     elif [[ -n "$COLOR_MODE" && "$COLOR_MODE" != "auto" ]]; then
@@ -50,9 +59,7 @@ case "$action" in
       read -r COLOR_MODE < "$mode_file"
     # Tier 4: macOS system appearance
     else
-      local sys_mode="light"
-      defaults read -g AppleInterfaceStyle &>/dev/null && sys_mode="dark"
-      export COLOR_MODE="$sys_mode"
+      COLOR_MODE="$(theme-mode)"
     fi
     export COLOR_MODE
     ;;
@@ -97,6 +104,11 @@ if [[ "$TERM_PROGRAM" == "ghostty" && -z "$SSH_TTY" && -t 1 ]] && (( $+commands[
   local term_mode="auto"
   [[ -f "$mode_file" || ( -n "$pane_file" && -f "$pane_file" ) ]] && term_mode="$COLOR_MODE"
   term-colors "$term_mode" "$COLOR_PALETTE" 2>/dev/null
+fi
+
+# Rex draws Claude Code's ANSI theme from its own palette; match the theme's base to the mode
+if [[ "$TERM_PROGRAM" == "rex" ]] && (( $+commands[claude-theme] )); then
+  claude-theme "$COLOR_MODE" 2>/dev/null
 fi
 
 if [[ "$action" == "dark" || "$action" == "light" ]]; then

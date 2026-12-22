@@ -120,6 +120,14 @@ _theme_precmd() {
 autoload -Uz add-zsh-hook
 add-zsh-hook precmd _theme_precmd
 
+# Rex can't change a running shell's environment, so re-read the mode before each command.
+# delta and bat then get the current COLOR_MODE, and claude-theme updates Claude Code.
+_theme_rex_preexec() {
+  local _mode="$(theme-mode)"
+  [[ "$_mode" != "$COLOR_MODE" ]] && theme sync
+}
+[[ "$TERM_PROGRAM" == "rex" ]] && add-zsh-hook preexec _theme_rex_preexec
+
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:$HOME/.lmstudio/bin"
 # End of LM Studio CLI section

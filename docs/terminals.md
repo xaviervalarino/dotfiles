@@ -8,6 +8,9 @@ The zsh `theme` function and Neovim's `:Theme` command set `COLOR_MODE` (dark or
 
 - **WezTerm:** the shell and Neovim send OSC 1337 `SetUserVar` sequences, and a `user-var-changed` handler in the WezTerm config switches the color scheme.
 - **Ghostty:** it has no user vars, so the shell and Neovim run `term-colors`, which prints OSC 4/10/11 color sequences from a Ghostty theme file. With no mode override, the colors reset to the config theme, which follows the macOS appearance.
+- **Rex:** Rex has one mode for every pane. `theme-mode` prints it: Rex's color scheme setting when it is dark or light, otherwise the macOS appearance. `theme dark|light|auto` and `:Theme` set Rex's setting with `rex do client.setting.interface.appearance.scheme`. A zsh preexec hook re-reads the mode before each command. Neovim re-reads it when Rex reports a color scheme change. Claude Code uses the `rex-ansi` custom theme there, and `claude-theme` writes it for the current mode. Do not use the `?996n` color scheme query in Rex: a new pane answers dark in light mode. Theme sync does not work reliably in Rex yet: switching dark, light in another pane, then dark leaves `~/.claude/themes/rex-ansi.json` light, and a real switch to light is unverified.
+
+Outside WezTerm and Rex, a shell's `COLOR_MODE` is a copy taken when the shell starts, so Neovim reads the state files and the macOS appearance instead.
 
 Per-pane overrides are stored in files keyed on `THEME_PANE_ID`. zshrc sets it to the WezTerm pane ID, or in Ghostty to the tty name.
 
@@ -24,6 +27,7 @@ Per-pane overrides are stored in files keyed on `THEME_PANE_ID`. zshrc sets it t
 - `nvim/dot-config/nvim/lua/rc/theme.lua`:
   - Delete `is_wezterm` and the three `if is_wezterm then` blocks.
   - Drop the `WEZTERM_PANE` fallback in `get_pane_id`.
+  - In `get_mode`, delete the `COLOR_MODE` check that only WezTerm uses.
 - `karabiner/dot-config/karabiner/karabiner.edn`: replace the `com.github.wez.wezterm` app match and the `:t` launch key (`:open "WezTerm"`) with the new terminal.
 - `zsh/dot-zshenv`: update the "inherits from WezTerm theme" comment.
 - `README.md`: update the symbol font note.

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+
+# Print the current color mode: dark or light
+# Usage: theme-mode
+# In Rex, a light or dark Rex color scheme setting wins. Otherwise use the macOS appearance.
+# Rex answers the ?996n color scheme query with dark in a new pane, so read its setting instead.
+
+if ! command -v defaults &>/dev/null; then
+  echo dark
+  exit 0
+fi
+
+if [[ "${TERM_PROGRAM:-}" == "rex" ]]; then
+  rex_scheme="$(defaults read com.superlogical.rex Workspace.appearance 2>/dev/null)"
+  if [[ "$rex_scheme" == "dark" || "$rex_scheme" == "light" ]]; then
+    echo "$rex_scheme"
+    exit 0
+  fi
+fi
+
+if defaults read -g AppleInterfaceStyle &>/dev/null; then
+  echo dark
+else
+  echo light
+fi

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+
+# Write the Rex ANSI Claude Code theme for dark or light mode
+# Usage: claude-theme [dark|light]
+# With no mode, use theme-mode. Writes the theme into ~/.claude and ~/.claude-personal.
+# Claude Code watches its themes folder, so running sessions pick up the change.
+
+set -euo pipefail
+
+mode="${1:-$(theme-mode)}"
+
+case "$mode" in
+  dark)
+    added=22 removed=52 added_word=28 removed_word=88
+    ;;
+  light)
+    added=194 removed=224 added_word=157 removed_word=217
+    ;;
+  *)
+    echo "Usage: claude-theme [dark|light]" >&2
+    exit 1
+    ;;
+esac
+
+theme=$(cat <<EOF
+{
+  "name": "Rex ANSI",
+  "base": "$mode-ansi",
+  "overrides": {
+    "claude": "ansi:magenta",
+    "promptBorder": "ansi:cyan",
+    "success": "ansi:green",
+    "error": "ansi:red",
+    "warning": "ansi:yellow",
+    "permission": "ansi:blue",
+    "diffAdded": "ansi256($added)",
+    "diffRemoved": "ansi256($removed)",
+    "diffAddedDimmed": "ansi256($added)",
+    "diffRemovedDimmed": "ansi256($removed)",
+    "diffAddedWord": "ansi256($added_word)",
+    "diffRemovedWord": "ansi256($removed_word)"
+  }
+}
+EOF
+)
+
+for config_dir in "$HOME/.claude" "$HOME/.claude-personal"; do
+  [[ -d "$config_dir" ]] || continue
+  theme_file="$config_dir/themes/rex-ansi.json"
+
+  # Rewrite only on a change: each write makes every running session reload the theme
+  [[ -f "$theme_file" && "$(<"$theme_file")" == "$theme" ]] && continue
+  mkdir -p "$config_dir/themes"
+  printf '%s\n' "$theme" > "$theme_file.tmp"
+  mv "$theme_file.tmp" "$theme_file"
+done

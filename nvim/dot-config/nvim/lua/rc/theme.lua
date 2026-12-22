@@ -62,8 +62,48 @@ local function sync_ghostty(mode, palette)
     end
 end
 
+local is_rex = vim.env.TERM_PROGRAM == "rex"
+
+--- Mode last applied by apply_theme. Neovim changes 'background' on its own when the
+--- terminal reports a color scheme, so 'background' can differ from the loaded colorscheme.
+M.current_mode = nil
+
+--- macOS appearance: "dark" or "light"
+local function system_mode()
+    local handle = io.popen("defaults read -g AppleInterfaceStyle 2>/dev/null")
+    local style = handle and handle:read("*a")
+    if handle then
+        handle:close()
+    end
+    if style and style:find("Dark") then
+        return "dark"
+    end
+    return "light"
+end
+
+--- Rex color scheme setting, then macOS. Rex answers the color scheme query with dark
+--- in a new pane, so theme-mode reads Rex's setting instead.
+local function rex_mode()
+    if vim.fn.executable("theme-mode") == 1 then
+        local out = vim.trim(vim.fn.system({ "theme-mode" }))
+        if out == "dark" or out == "light" then
+            return out
+        end
+    end
+    return system_mode()
+end
+
+--- Set Rex's color scheme ("dark", "light" or "auto") for every Rex pane
+local function set_rex_scheme(scheme)
+    vim.fn.system({ "rex", "do", "client.setting.interface.appearance.scheme", "value=" .. scheme })
+end
+
 --- Get the desired mode ("dark" or "light") based on COLOR_MODE or macOS appearance
 function M.get_mode()
+    if is_rex then
+        return rex_mode()
+    end
+
     local pane_id = get_pane_id()
     if pane_id then
         local saved = read_state("pane_" .. pane_id)
@@ -72,7 +112,9 @@ function M.get_mode()
         end
     end
 
-    local mode = vim.env.COLOR_MODE
+    -- Only WezTerm injects COLOR_MODE at spawn. Elsewhere it is the parent shell's copy
+    -- from its startup and goes stale when macOS switches appearance.
+    local mode = vim.env.WEZTERM_PANE and vim.env.COLOR_MODE
     if mode == "dark" or mode == "light" then
         return mode
     end
@@ -83,16 +125,7 @@ function M.get_mode()
         return saved
     end
 
-    -- Query macOS system appearance
-    local handle = io.popen("defaults read -g AppleInterfaceStyle 2>/dev/null")
-    local style = handle and handle:read("*a")
-    if handle then
-        handle:close()
-    end
-    if style and style:find("Dark") then
-        return "dark"
-    end
-    return "light"
+    return system_mode()
 end
 
 --- Get the desired palette ("github", "rose-pine", etc.) based on COLOR_PALETTE
@@ -109,6 +142,7 @@ end
 function M.apply_theme(mode, palette)
     mode = mode or M.get_mode()
     palette = palette or M.get_palette()
+    M.current_mode = mode
     vim.o.background = mode
 
     if palette == "rose-pine" then
@@ -193,9 +227,13 @@ function M.setup()
 
         if arg_mode == "dark" or arg_mode == "light" then
             vim.env.COLOR_MODE = arg_mode
-            write_state("mode", arg_mode)
-            if pane_id then
-                write_state("pane_" .. pane_id, arg_mode)
+            if is_rex then
+                set_rex_scheme(arg_mode)
+            else
+                write_state("mode", arg_mode)
+                if pane_id then
+                    write_state("pane_" .. pane_id, arg_mode)
+                end
             end
             M.apply_theme(arg_mode, arg_palette)
             if is_wezterm then
@@ -205,12 +243,16 @@ function M.setup()
             print("Theme set to " .. (arg_palette or M.get_palette()) .. " (" .. arg_mode .. ")")
         elseif arg_mode == "auto" or arg_mode == "system" or arg_mode == "reset" then
             vim.env.COLOR_MODE = nil
+            if is_rex then
+                set_rex_scheme("auto")
+            end
             local theme_dir = get_theme_dir()
             os.remove(theme_dir .. "/mode")
             if pane_id then
                 os.remove(theme_dir .. "/pane_" .. pane_id)
             end
-            local detected = M.get_mode()
+            -- Rex's setting can still read the old scheme right after set_rex_scheme
+            local detected = is_rex and system_mode() or M.get_mode()
             M.apply_theme(detected, arg_palette)
             if is_wezterm then
                 io.stdout:write("\027]1337;SetUserVar=COLOR_MODE=" .. vim.base64.encode("auto") .. "\007")
@@ -244,16 +286,30 @@ function M.setup()
         desc = "Set or reset Neovim theme mode (dark, light, auto) and palette (github, rose-pine)",
     })
 
+    local function sync_mode()
+        local desired = M.get_mode()
+        -- Setting 'background' reloads the colorscheme, so check both
+        if desired ~= M.current_mode or desired ~= vim.o.background then
+            M.apply_theme(desired)
+        end
+    end
+
     -- When returning focus to Neovim, if mode is auto, sync with appearance
-    vim.api.nvim_create_autocmd("FocusGained", {
-        group = vim.api.nvim_create_augroup("ThemeSync", { clear = true }),
-        callback = function()
-            local desired = M.get_mode()
-            if desired ~= vim.o.background then
-                M.apply_theme(desired)
-            end
-        end,
-    })
+    local group = vim.api.nvim_create_augroup("ThemeSync", { clear = true })
+    vim.api.nvim_create_autocmd("FocusGained", { group = group, callback = sync_mode })
+
+    -- Rex reports each color scheme change, and Neovim then sets 'background'. Re-read
+    -- the mode rather than trust that value: a new Rex pane reports dark in light mode.
+    -- The delay gives Rex time to save its setting.
+    if is_rex then
+        vim.api.nvim_create_autocmd("OptionSet", {
+            group = group,
+            pattern = "background",
+            callback = function()
+                vim.defer_fn(sync_mode, 300)
+            end,
+        })
+    end
 end
 
 return M
