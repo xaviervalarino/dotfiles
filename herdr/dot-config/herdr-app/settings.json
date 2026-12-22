@@ -12,5 +12,12 @@
   "theme": {
     "light": "github-light",
     "dark": "github-dark"
+  },
+  "layouts": {
+    "main": {
+      "pane_gaps": "off",
+      "sidebar_button": "hide",
+      "space_marks": "color"
+    }
   }
 }

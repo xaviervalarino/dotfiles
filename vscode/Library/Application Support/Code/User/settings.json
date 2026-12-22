@@ -1,7 +1,7 @@
 {
   "vscode-neovim.neovimExecutablePaths.darwin": "/opt/homebrew/bin/nvim",
   "extensions.experimental.affinity": {
-    "asvetliakov.vscode-neovim": 1
+    "asvetliakov.vscode-neovim": 1,
   },
   "editor.lineNumbers": "relative",
   "editor.cursorSurroundingLines": 10,
@@ -22,7 +22,7 @@
   "git.autofetchPeriod": 30,
   "git.confirmSync": false,
   "totalTypeScript.hideAllTips": true,
-  "workbench.colorTheme": "poimandres-storm",
+  "workbench.colorTheme": "GitHub Light",
   "editor.fontSize": 13,
   "js/ts.experimental.useTsgo": true,
   "github.copilot.chat.languageContext.typescript.enabled": false,
@@ -36,14 +36,14 @@
     "**/build/**": true,
     "**/coverage/**": true,
     "**/.next/**": true,
-    "**/.turbo/**": true
+    "**/.turbo/**": true,
   },
   "search.exclude": {
     "**/dist": true,
     "**/build": true,
     "**/coverage": true,
     "**/.next": true,
-    "**/.turbo": true
+    "**/.turbo": true,
   },
   "search.followSymlinks": false,
   "tailwindCSS.files.exclude": [
@@ -52,7 +52,7 @@
     "**/.hg/**",
     "**/.svn/**",
     "**/.worktrees/**",
-    "**/.claude/worktrees/**"
+    "**/.claude/worktrees/**",
   ],
   "npm.autoDetect": "off",
   "jest.runMode": "on-demand",
@@ -74,9 +74,11 @@
     "editorBracketPairGuide.activeBackground3": "#ffffff66",
     "editorBracketPairGuide.activeBackground4": "#ffffff66",
     "editorBracketPairGuide.activeBackground5": "#ffffff66",
-    "editorBracketPairGuide.activeBackground6": "#ffffff66"
+    "editorBracketPairGuide.activeBackground6": "#ffffff66",
   },
   "claudeCode.hideOnboarding": true,
   "workbench.editor.editorActionsLocation": "titleBar",
-  "claudeCode.focusView": false
+  "claudeCode.focusView": false,
+  "chat.persistentProgressVerbosity": "verbose",
+  "files.autoSave": "afterDelay",
 }

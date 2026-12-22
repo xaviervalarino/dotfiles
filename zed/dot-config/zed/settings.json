@@ -3,6 +3,9 @@
 // Defaults: `zed: open default settings` in the command palette.
 // Docs: https://zed.dev/docs/configuring-zed
 {
+  "git_panel": {
+    "dock": "left"
+  },
   "diff_view_style": "unified",
   "gutter": {
     "line_numbers": true
