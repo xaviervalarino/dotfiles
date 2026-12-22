@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+
+# Speak a message aloud at a set time, from a process that outlives the shell that started it
+# Usage:
+#   say-at TIME MESSAGE...   TIME is 18:10, 6:10pm, 6:10 (next 6:10 AM or PM), or +90s, +10m, +1h
+#   say-at --list            List pending reminders as PID, time, message
+#   say-at --cancel PID      Cancel one reminder
+# The job runs in its own session (setsid) with no controlling terminal, so it survives
+# closing the terminal, quitting the agent, and kills of the caller's process group.
+# A logout or a restart stops it.
+
+set -euo pipefail
+
+job_name="say-at-job"
+
+usage() {
+  sed -n '4,7p' "$0" | sed 's/^# \{0,1\}//' >&2
+  exit 2
+}
+
+# Print the epoch second for TIME, or exit with an error
+target_epoch() {
+  local spec="$1" now
+  now=$(date +%s)
+
+  if [[ "$spec" =~ ^\+([0-9]+)([smh]?)$ ]]; then
+    local n="${BASH_REMATCH[1]}" unit="${BASH_REMATCH[2]:-s}"
+    case "$unit" in
+      s) echo $((now + n)) ;;
+      m) echo $((now + n * 60)) ;;
+      h) echo $((now + n * 3600)) ;;
+    esac
+    return
+  fi
+
+  local lower
+  lower=$(tr '[:upper:]' '[:lower:]' <<<"$spec")
+  if [[ ! "$lower" =~ ^([0-9]{1,2}):([0-9]{2})(am|pm)?$ ]]; then
+    echo "say-at: cannot read time '$spec'" >&2
+    exit 2
+  fi
+  local hour=$((10#${BASH_REMATCH[1]})) min=$((10#${BASH_REMATCH[2]})) ampm="${BASH_REMATCH[3]}"
+  if ((hour > 23 || min > 59)) || { [[ -n "$ampm" ]] && ((hour < 1 || hour > 12)); }; then
+    echo "say-at: invalid time '$spec'" >&2
+    exit 2
+  fi
+
+  local candidates=()
+  case "$ampm" in
+    am) candidates=($((hour % 12))) ;;
+    pm) candidates=($((hour % 12 + 12))) ;;
+    *) if ((hour >= 1 && hour <= 12)); then candidates=($((hour % 12)) $((hour % 12 + 12))); else candidates=("$hour"); fi ;;
+  esac
+
+  # Pick the earliest candidate still ahead, today or tomorrow
+  local today best="" h t day
+  today=$(date +%Y-%m-%d)
+  for day in 0 1; do
+    for h in "${candidates[@]}"; do
+      t=$(date -j -v+"${day}"d -f "%Y-%m-%d %H:%M:%S" "$today $(printf '%02d:%02d:00' "$h" "$min")" +%s)
+      if ((t > now)) && { [[ -z "$best" ]] || ((t < best)); }; then best=$t; fi
+    done
+    [[ -n "$best" ]] && break
+  done
+  echo "$best"
+}
+
+list_jobs() {
+  local found=0 pid
+  for pid in $(pgrep -f "^sh -c .* $job_name " || true); do
+    local args
+    args=$(ps -o args= -p "$pid") || continue
+    # args: sh -c SCRIPT say-at-job DELAY EPOCH MESSAGE
+    local rest="${args#* "$job_name" }" epoch msg
+    epoch=$(awk '{print $2}' <<<"$rest")
+    msg=$(cut -d' ' -f3- <<<"$rest")
+    printf '%s\t%s\t%s\n' "$pid" "$(date -r "$epoch" '+%a %H:%M:%S')" "$msg"
+    found=1
+  done
+  ((found)) || echo "say-at: no pending reminders" >&2
+}
+
+case "${1:-}" in
+  "" | -h | --help) usage ;;
+  --list) list_jobs; exit 0 ;;
+  --cancel)
+    pid="${2:?say-at: --cancel needs a PID}"
+    if [[ "$(ps -o args= -p "$pid" 2>/dev/null)" != *" $job_name "* ]]; then
+      echo "say-at: PID $pid is not a say-at reminder" >&2
+      exit 1
+    fi
+    pkill -P "$pid" || true
+    kill "$pid"
+    echo "say-at: cancelled $pid"
+    exit 0
+    ;;
+esac
+
+(($# >= 2)) || usage
+epoch=$(target_epoch "$1")
+shift
+message="$*"
+delay=$((epoch - $(date +%s)))
+
+# perl's setsid() detaches the job from the caller's session and terminal, then exec keeps its PID
+nohup perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' \
+  sh -c 'sleep "$1"; say "$3"' "$job_name" "$delay" "$epoch" "$message" \
+  >/dev/null 2>&1 &
+
+echo "say-at: '$message' at $(date -r "$epoch" '+%a %H:%M:%S') (PID $!, cancel with: say-at --cancel $!)"
