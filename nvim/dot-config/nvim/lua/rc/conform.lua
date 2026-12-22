@@ -3,6 +3,13 @@ require("conform").setup({
         timeout_ms = 1000,
         lsp_format = "fallback",
     },
+    formatters = {
+        prettierd = {
+            env = {
+                NODE_OPTIONS = "--require=" .. vim.fn.stdpath("config") .. "/prettierd-idle-exit.cjs",
+            },
+        },
+    },
     formatters_by_ft = {
         lua = { "stylua" },
         javascript = { "prettierd", "prettier", stop_after_first = true },
